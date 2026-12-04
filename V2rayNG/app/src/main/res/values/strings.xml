@@ -466,6 +466,7 @@
     <string name="update_now">Update now</string>
     <string name="update_check_pre_release">Check pre-release versions</string>
     <string name="update_checking_for_update">Checking for update…</string>
+    <string name="update_release_notes_missing">This version was published without release notes.</string>
 
     <string name="title_policy_group_type">Policy group type</string>
     <string name="title_policy_group_subscription_id">From subscription group</string>

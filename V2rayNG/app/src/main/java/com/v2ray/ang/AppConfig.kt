@@ -131,8 +131,12 @@ object AppConfig {
     const val GITHUB_RAW_URL = "https://raw.githubusercontent.com"
     const val GITHUB_DOWNLOAD_URL = "$GITHUB_URL/%s/releases/latest/download"
     const val ANDROID_PACKAGE_NAME_LIST_URL = "$GITHUB_RAW_URL/2dust/androidpackagenamelist/master/proxy.txt"
-    /** BanShan fork endpoints. Update APP_REPOSITORY when the release repository is renamed. */
-    const val APP_REPOSITORY = "BanShan-Project/BanShanProxyClientForAndroid"
+    /**
+     * BanShan fork endpoints. Update APP_REPOSITORY when the release repository is renamed:
+     * the value must be the owner/repo that actually publishes the releases, because both the
+     * update check (`/releases/latest`) and the About links are built from it.
+     */
+    const val APP_REPOSITORY = "yinshaoze/BanShanProxyClientForAndroid"
     const val APP_URL = "$GITHUB_URL/$APP_REPOSITORY"
     const val APP_API_URL = "https://api.github.com/repos/$APP_REPOSITORY/releases"
     const val APP_ISSUES_URL = "$APP_URL/issues"

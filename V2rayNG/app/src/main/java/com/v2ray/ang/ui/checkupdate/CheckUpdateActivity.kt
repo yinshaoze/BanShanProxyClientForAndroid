@@ -104,8 +104,11 @@ fun CheckUpdateScreen(
             title = { Text(stringResource(R.string.update_new_version_found, result.latestVersion ?: "")) },
             text = {
                 val scrollState = rememberScrollState()
+                // Releases published without notes have an empty `body`, which would leave the
+                // dialog with a blank area between the title and the buttons.
+                val notes = result.releaseNotes?.trim().orEmpty()
                 Text(
-                    text = result.releaseNotes.orEmpty(),
+                    text = notes.ifEmpty { stringResource(R.string.update_release_notes_missing) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .verticalScroll(scrollState)

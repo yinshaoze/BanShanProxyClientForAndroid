@@ -23,6 +23,7 @@ object UpdateCheckerManager {
 
         val proxyUsername = SettingsManager.getSocksUsername()
         val proxyPassword = SettingsManager.getSocksPassword()
+        LogUtil.i(AppConfig.TAG, "Checking for updates at $url")
 
         var response = HttpUtil.getUrlContent(
             UrlContentRequest(
@@ -88,9 +89,16 @@ object UpdateCheckerManager {
     }
 
     private fun getDownloadUrl(release: GitHubRelease, abi: String): String {
-        // Releases ship a single APK per ABI; the file name encodes the ABI.
-        val asset = release.assets.firstOrNull { it.name.contains(abi, ignoreCase = true) }
+        // Releases ship one APK per ABI plus a detached `.sig` next to each one, so only real
+        // APKs are candidates and the ABI has to be the last `_`-separated segment of the name:
+        // a plain `contains("x86")` would also match the x86_64 file.
+        val apks = release.assets.filter { it.name.endsWith(".apk", ignoreCase = true) }
+        val asset = apks.firstOrNull {
+            it.name.substring(0, it.name.length - APK_SUFFIX_LENGTH).endsWith("_$abi", ignoreCase = true)
+        } ?: apks.firstOrNull { it.name.contains(abi, ignoreCase = true) }
         return asset?.browserDownloadUrl
-            ?: throw IllegalStateException("No compatible APK found")
+            ?: throw IllegalStateException("No APK for $abi in ${release.tagName}")
     }
+
+    private const val APK_SUFFIX_LENGTH = 4
 }
