@@ -594,5 +594,8 @@
     <string name="sub_info_open_support">打开支持链接</string>
     <string name="sub_info_open_page">打开订阅信息页面</string>
     <string name="sub_info_unlimited">无限制</string>
+    <string name="sub_info_announcement">公告</string>
+    <string name="sub_info_announcement_expand">展开</string>
+    <string name="sub_info_announcement_collapse">收起</string>
 
 </resources>

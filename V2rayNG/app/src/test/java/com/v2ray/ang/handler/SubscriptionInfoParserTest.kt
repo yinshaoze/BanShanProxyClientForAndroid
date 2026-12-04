@@ -16,7 +16,12 @@ class SubscriptionInfoParserTest {
         title: String? = null,
         support: String? = null,
         web: String? = null,
-    ) = SubscriptionInfoParser.parse(userInfo, title, support, web, decode)
+        announce: String? = null,
+        body: String? = null,
+    ) = SubscriptionInfoParser.parse(userInfo, title, support, web, announce, body, decode)
+
+    private fun b64(text: String): String =
+        Base64.getEncoder().encodeToString(text.toByteArray(Charsets.UTF_8))
 
     @Test
     fun noHeadersGivesNull() {
@@ -55,10 +60,65 @@ class SubscriptionInfoParserTest {
 
     @Test
     fun decodesBase64PlainAndPercentEncodedTitles() {
-        val b64 = Base64.getEncoder().encodeToString("اشتراک من".toByteArray())
-        assertEquals("اشتراک من", parse(title = "base64:$b64")!!.title)
+        val encoded = b64("اشتراک من")
+        assertEquals("اشتراک من", parse(title = "base64:$encoded")!!.title)
         assertEquals("My Plan", parse(title = "My Plan")!!.title)
         assertEquals("My Plan", parse(title = "My%20Plan")!!.title)
+    }
+
+    @Test
+    fun readsTheAnnounceHeaderPlainAndBase64() {
+        assertEquals("今晚 02:00 维护", parse(announce = "今晚 02:00 维护")!!.announce)
+        assertEquals("今晚 02:00 维护", parse(announce = "base64:${b64("今晚 02:00 维护")}")!!.announce)
+        // The header alone is enough to draw the card.
+        assertEquals("hello", parse(announce = "hello")!!.announce)
+        assertNull(parse(announce = "   "))
+    }
+
+    @Test
+    fun bareBase64PrefixIsNoAnnouncement() {
+        assertNull(parse(announce = "base64:")?.announce)
+        assertNull(parse(body = "#announce: base64:\nvless://x@y:443")?.announce)
+    }
+
+    @Test
+    fun readsAnnouncementFromLeadingBodyComments() {
+        val body = """
+            #announce: 线路已升级，请更新订阅
+            vless://uuid@example.com:443?type=tcp#香港
+        """.trimIndent()
+        assertEquals("线路已升级，请更新订阅", parse(body = body)!!.announce)
+    }
+
+    @Test
+    fun acceptsNoticeAliasAndSlashComments() {
+        assertEquals("维护中", parse(body = "//notice: 维护中\nvless://x@y:443")!!.announce)
+        assertEquals("维护中", parse(body = "#notice: 维护中\nvless://x@y:443")!!.announce)
+        assertEquals("维护中", parse(body = "#ANNOUNCE: 维护中\nvless://x@y:443")!!.announce)
+    }
+
+    @Test
+    fun headerWinsOverBody() {
+        val body = "#announce: from body\nvless://x@y:443"
+        assertEquals("from header", parse(announce = "from header", body = body)!!.announce)
+    }
+
+    @Test
+    fun firstNonCommentLineEndsTheScan() {
+        val body = "vless://x@y:443\n#announce: too late"
+        assertNull(parse(body = body)?.announce)
+    }
+
+    @Test
+    fun decodesABase64SubscriptionBeforeReadingItsComments() {
+        val body = b64("#announce: 已切换入口\nvless://x@y:443?type=tcp#香港")
+        assertEquals("已切换入口", parse(body = body)!!.announce)
+    }
+
+    @Test
+    fun commentTemplatesThatCarryNoKeyAreSkipped() {
+        val body = "# 半山代理\n#announce: 公告正文\nvless://x@y:443"
+        assertEquals("公告正文", parse(body = body)!!.announce)
     }
 
     @Test
@@ -83,9 +143,15 @@ class SubscriptionInfoParserTest {
     @Test
     fun webPageFallsBackToSubscriptionUrl() {
         val base = SubscriptionUsageInfo(total = 1)
-        assertEquals("https://p.example/sub/abc", SubscriptionInfoParser.withWebPageFallback(base, "https://p.example/sub/abc").webPageUrl)
+        assertEquals(
+            "https://p.example/sub/abc",
+            SubscriptionInfoParser.withWebPageFallback(base, "https://p.example/sub/abc").webPageUrl
+        )
         val own = base.copy(webPageUrl = "https://p.example/info")
-        assertEquals("https://p.example/info", SubscriptionInfoParser.withWebPageFallback(own, "https://p.example/sub/abc").webPageUrl)
+        assertEquals(
+            "https://p.example/info",
+            SubscriptionInfoParser.withWebPageFallback(own, "https://p.example/sub/abc").webPageUrl
+        )
         assertNull(SubscriptionInfoParser.withWebPageFallback(base, "not a url").webPageUrl)
     }
 }

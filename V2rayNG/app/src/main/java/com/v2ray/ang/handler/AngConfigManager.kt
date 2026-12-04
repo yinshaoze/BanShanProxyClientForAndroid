@@ -532,15 +532,12 @@ object AngConfigManager {
             val proxyUsername = SettingsManager.getSocksUsername()
             val proxyPassword = SettingsManager.getSocksPassword()
 
-            // Account info (traffic, expiry, support link) the panel sends in the response headers.
-            var usageInfo: SubscriptionUsageInfo? = null
+            // Account info (traffic, expiry, support link, announcement) the panel sends in the
+            // response headers. The body is only known once the fetch returns, so only the
+            // headers are kept here; the parse runs below.
+            var responseHeaders: Headers? = null
             val captureUsageInfo: (Headers) -> Unit = { headers ->
-                usageInfo = SubscriptionInfoParser.parse(
-                    userInfo = headers["Subscription-Userinfo"],
-                    profileTitle = headers["Profile-Title"],
-                    supportUrl = headers["Support-Url"],
-                    webPageUrl = headers["Profile-Web-Page-Url"],
-                )
+                responseHeaders = headers
             }
 
             var configText = try {
@@ -578,6 +575,20 @@ object AngConfigManager {
             }
             if (configText.isEmpty()) {
                 return SubscriptionUpdateResult(failureCount = 1)
+            }
+
+            // The announcement may live in the `Announce` header or in the body's leading
+            // `#announce:` / `#notice:` comment lines; SubscriptionInfoParser checks both.
+            val usageInfo = SubscriptionInfoParser.parse(
+                userInfo = responseHeaders?.get("Subscription-Userinfo"),
+                profileTitle = responseHeaders?.get("Profile-Title"),
+                supportUrl = responseHeaders?.get("Support-Url"),
+                webPageUrl = responseHeaders?.get("Profile-Web-Page-Url"),
+                announce = responseHeaders?.get("Announce"),
+                body = configText,
+            )
+            usageInfo?.announce?.let { message ->
+                LogUtil.i(AppConfig.TAG, "Subscription announcement: $message")
             }
 
             val count = parseConfigViaSub(configText, it.guid, false)

@@ -22,6 +22,12 @@ data class SubscriptionUsageInfo(
     val supportUrl: String? = null,
     /** Validated `Profile-Web-Page-Url` header. */
     val webPageUrl: String? = null,
+    /**
+     * Announcement the panel published: the `Announce` header (base64 accepted) or, when the
+     * response carried no such header, the leading `#announce:` / `#notice:` comment lines of
+     * the subscription body.
+     */
+    val announce: String? = null,
 ) {
     /** Bytes consumed so far (upload + download). */
     val used: Long get() = upload + download

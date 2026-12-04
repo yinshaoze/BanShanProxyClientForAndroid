@@ -47,4 +47,12 @@ class MainSubscriptionInfoTest {
         assertNull(model.expireMillis)
         assertFalse(model.expired)
     }
+
+    @Test
+    fun announcementIsTrimmedAndABareBase64PrefixIsHidden() {
+        assertEquals("今晚维护", buildSubscriptionInfoUiModel(SubscriptionUsageInfo(announce = " 今晚维护 "), now).announce)
+        assertNull(buildSubscriptionInfoUiModel(SubscriptionUsageInfo(announce = "base64:"), now).announce)
+        assertNull(buildSubscriptionInfoUiModel(SubscriptionUsageInfo(announce = "   "), now).announce)
+        assertNull(buildSubscriptionInfoUiModel(SubscriptionUsageInfo(), now).announce)
+    }
 }

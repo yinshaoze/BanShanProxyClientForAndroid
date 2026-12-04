@@ -1,6 +1,7 @@
 package com.v2ray.ang.ui.main
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,7 +18,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,6 +43,7 @@ private const val MILLIS_PER_SECOND = 1000L
 private const val EXPIRY_DATE_PATTERN = "yyyy-MM-dd"
 private const val NO_EXPIRY_SYMBOL = "\u221E"
 private const val CARD_ALPHA = 0.97f
+private const val ANNOUNCEMENT_COLLAPSED_LINES = 2
 
 /** Locale-neutral values the subscription information box renders. */
 internal data class SubscriptionInfoUiModel(
@@ -53,6 +58,8 @@ internal data class SubscriptionInfoUiModel(
     val expired: Boolean,
     val supportUrl: String?,
     val webPageUrl: String?,
+    /** Announcement published by the panel (公告); null when there is none. */
+    val announce: String?,
 ) {
     val trafficLow: Boolean get() = trafficFraction != null && trafficFraction >= TRAFFIC_WARNING_FRACTION
 
@@ -76,6 +83,8 @@ internal fun buildSubscriptionInfoUiModel(
         expired = expireMillis != null && expireMillis <= nowMillis,
         supportUrl = info.supportUrl,
         webPageUrl = info.webPageUrl,
+        // A panel with an empty announcement template sends the bare prefix; show nothing then.
+        announce = info.announce?.trim()?.takeIf { it.isNotEmpty() && !it.equals("base64:", true) },
     )
 }
 
@@ -159,6 +168,63 @@ internal fun SubscriptionInfoCard(
                     )
                 }
             }
+
+            model.announce?.let { text ->
+                AnnouncementBlock(text)
+            }
+        }
+    }
+}
+
+/**
+ * The provider's announcement (公告), collapsed to two lines until it is tapped.
+ *
+ * Kept outside the figures' semantics node: the announcement is a sentence to read, not a
+ * labelled figure, and it changes on the panel's schedule rather than on every traffic tick.
+ */
+@Composable
+private fun AnnouncementBlock(text: String) {
+    var expanded by remember(text) { mutableStateOf(false) }
+    var overflowed by remember(text) { mutableStateOf(false) }
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, end = 8.dp)
+            .then(
+                if (overflowed || expanded) {
+                    Modifier.clickable { expanded = !expanded }
+                } else {
+                    Modifier
+                }
+            )
+    ) {
+        Text(
+            text = stringResource(R.string.sub_info_announcement),
+            style = MaterialTheme.typography.labelSmall,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.padding(bottom = 2.dp),
+        )
+        Text(
+            text = text,
+            modifier = Modifier.fillMaxWidth(),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = if (expanded) Int.MAX_VALUE else ANNOUNCEMENT_COLLAPSED_LINES,
+            overflow = TextOverflow.Ellipsis,
+            onTextLayout = { layout -> if (!expanded) overflowed = layout.hasVisualOverflow },
+        )
+        if (overflowed || expanded) {
+            Text(
+                text = stringResource(
+                    if (expanded) R.string.sub_info_announcement_collapse
+                    else R.string.sub_info_announcement_expand
+                ),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 2.dp),
+            )
         }
     }
 }
